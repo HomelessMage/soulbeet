@@ -64,3 +64,7 @@ musicbrainz:
 replaygain:
   backend: ffmpeg
   overwrite: yes
+
+# Keep Bandcamp slightly below a zero-penalty Discogs match on multi-source setups.
+bandcamp:
+  data_source_mismatch_penalty: 0.1

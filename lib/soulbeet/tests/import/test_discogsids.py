@@ -31,3 +31,19 @@ def test_bandcamp_lowercase_source_does_not_write_urls_as_mbids():
     info = SimpleNamespace(data_source="bandcamp", item_data=album)
     separate_ids(SimpleNamespace(match=SimpleNamespace(info=info), imported_items=lambda: []))
     assert album["mb_albumid"] == ""
+
+
+def test_bandcamp_candidates_use_the_configured_penalty(monkeypatch):
+    from beets import metadata_plugins
+
+    plugin = SimpleNamespace(data_source="Bandcamp", data_source_mismatch_penalty=0.1)
+    monkeypatch.setattr(metadata_plugins, "find_metadata_source_plugins", lambda: [plugin])
+    align = run_path(
+        str(Path(__file__).resolve().parents[4] / "beets_plugins" / "discogsids.py")
+    )["align_bandcamp_source"]
+    metadata_plugins.get_penalty.cache_clear()
+    try:
+        align()
+        assert metadata_plugins.get_penalty("bandcamp") == 0.1
+    finally:
+        metadata_plugins.get_penalty.cache_clear()

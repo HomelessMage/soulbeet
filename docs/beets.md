@@ -218,7 +218,7 @@ match:
 ### Additional sources and partial albums (fork)
 
 The `discogs` and `full` builds install beetcamp 0.26.0. Bandcamp supplies
-metadata candidates at import time. It does not add a download backend.
+metadata candidates at import time. Its source mismatch penalty defaults to 0.1 in the fork and can be set with `bandcamp.data_source_mismatch_penalty`. It does not add a download backend.
 When an automatic lookup fails but another provider returns choices for
 each skipped task, the picker keeps those choices. With no usable
 alternatives the lookup error remains visible. Manual choices and duplicate
