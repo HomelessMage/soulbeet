@@ -915,8 +915,55 @@ class Reporting(Session):
         super().tag_log(status, paths)
 
 
+def partial_match(items, candidates, policy):
+    """Only promote a unique incomplete edition with unambiguous file matches."""
+    if not policy.get("enabled", False) or not candidates:
+        return False
+    minimum = policy.get("min_tracks", 4)
+    coverage = policy.get("min_coverage", 0.75)
+    tolerance = policy.get("max_seconds", 5)
+    if not (isinstance(minimum, int) and minimum >= 2
+            and isinstance(coverage, (float, int)) and 0 < coverage <= 1
+            and isinstance(tolerance, (float, int)) and 0 <= tolerance <= 30):
+        return False
+    best = candidates[0]
+    info = best.info
+    if (len(items) < minimum or best.extra_items or not best.extra_tracks
+            or len(best.mapping) != len(items) or not info.id or not info.tracks
+            or len(items) / len(info.tracks) < coverage):
+        return False
+
+    def key(text):
+        return "".join(ch for ch in _norm_meta(text) if ch.isalnum())
+
+    artist, album = key(info.artist), key(info.album)
+    if not artist or not album:
+        return False
+    for other in candidates[1:]:
+        if (key(other.info.artist), key(other.info.album)) == (artist, album):
+            return False
+    titles = [key(t.title) for t in info.tracks]
+    if len(set(titles)) != len(titles):
+        return False
+    for item, track in best.mapping.items():
+        if (key(item.albumartist or item.artist) != artist or key(item.album) != album
+                or not key(item.title) or key(item.title) != key(track.title)
+                or (item.year and info.year and item.year != info.year)
+                or (item.track and track.index and item.track != track.index)
+                or (item.disc and track.medium and item.disc != track.medium)
+                or (track.artist and item.artist and key(track.artist) != key(item.artist))
+                or (item.length and track.length and abs(item.length - track.length) > tolerance)):
+            return False
+    return True
+
+
 class AutoSession(Reporting):
     def choose_match(self, task):
+        config.add({"soulbeet_partial": {"enabled": False}})
+        policy = config["soulbeet_partial"].get(dict)
+        if task.rec != Recommendation.strong and partial_match(task.items, task.candidates, policy):
+            task.rec = Recommendation.strong
+            print("soulbeet: accepted an incomplete album by track evidence", file=sys.stderr)
         choice = super().choose_match(task)
         effective = Action.SKIP if self.dry_run else choice
         self._record_task(task, effective)

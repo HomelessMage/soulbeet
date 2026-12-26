@@ -24,3 +24,10 @@ def test_other_sources_are_untouched():
     info = SimpleNamespace(data_source="MusicBrainz", item_data={"mb_albumid": "test"})
     separate_ids(SimpleNamespace(match=SimpleNamespace(info=info)))
     assert info.item_data == {"mb_albumid": "test"}
+
+
+def test_bandcamp_lowercase_source_does_not_write_urls_as_mbids():
+    album = {"mb_albumid": "https://example.bandcamp.com/album/example"}
+    info = SimpleNamespace(data_source="bandcamp", item_data=album)
+    separate_ids(SimpleNamespace(match=SimpleNamespace(info=info), imported_items=lambda: []))
+    assert album["mb_albumid"] == ""

@@ -214,3 +214,35 @@ match:
 ```
 
 *Note: Tweaking `strong_rec_thresh` and other matching parameters increases the risk of incorrect tags, but is necessary for fully automated imports of obscure or partial albums.*
+
+### Additional sources and partial albums (fork)
+
+The `discogs` and `full` builds install beetcamp 0.26.0. Bandcamp supplies
+metadata candidates at import time. It does not add a download backend.
+When an automatic lookup fails but another provider returns choices for
+each skipped task, the picker keeps those choices. With no usable
+alternatives the lookup error remains visible. Manual choices and duplicate
+handling keep their normal behavior.
+
+For an existing overlay that replaces the plugin list, include the desired
+sources explicitly. Example for the discogs build (keep your existing
+private `discogs.user_token` setting):
+
+```yaml
+plugins: discogs discogsids musicbrainz mbtwopass bandcamp
+soulbeet_partial:
+  enabled: true
+  min_tracks: 4
+  min_coverage: 0.75
+  max_seconds: 5
+```
+
+The partial rule defaults to off. It only promotes the best candidate when
+the release has missing tracks, every local track maps to it, and there is
+no second candidate with the same normalized artist and album. Artist,
+album and unique song titles must agree after case and punctuation
+normalization. Year, disc and track numbers are checked when present, as
+are durations when both sides provide them. Coverage is the number of local
+tracks divided by the release track count. Missing audio is never generated.
+Normally strong Beets matches remain unchanged. Enabling Bandcamp sends
+search metadata to Bandcamp. Remove `bandcamp` from the plugin list to opt out.

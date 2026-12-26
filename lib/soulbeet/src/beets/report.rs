@@ -480,6 +480,24 @@ impl Report {
             result.outcome = ImportOutcome::Skipped(SkipReason::AlreadyInLibrary { existing });
             return result;
         }
+        // A provider can fail even though another returned usable choices.
+        // Keep the failure when nothing can be reviewed or a pick was explicit.
+        if let ImportOutcome::LookupFailed { source, .. } = &result.outcome {
+            if *choice == DriverChoice::Auto
+                && !self.tasks.is_empty()
+                && self.tasks.iter().all(|task| {
+                    task.skipped == Some(true)
+                        && task.choices.candidates.iter().any(|c| c.data_source != *source)
+                })
+            {
+                tracing::warn!(%source, "lookup failed, offering matches from other sources");
+                let count = self.tasks[0].choices.candidates.len();
+                result.outcome = ImportOutcome::Skipped(SkipReason::NoMatch {
+                    candidates: self.tasks.iter().all(|t| t.choices.candidates.len() == count)
+                        .then_some(count as u32),
+                });
+            }
+        }
         // A pick that found nothing and a weak automatic match both end in a
         // skip; any other outcome says more than the report does.
         if !matches!(
@@ -570,6 +588,29 @@ mod tests {
         DriverChoice::Pick {
             data_source: "MusicBrainz".into(),
             id: id.into(),
+        }
+    }
+
+    #[test]
+    fn one_failed_provider_does_not_hide_another_providers_matches() {
+        let task = ALBUM_TASK.replace(r#""album": true"#, r#""album": true, "skipped": true"#);
+        for source in ["Discogs", "MusicBrainz"] {
+            let failure = ImportOutcome::LookupFailed {
+                source: source.into(),
+                message: "503".into(),
+            };
+            let applied = report(&[&task], false, None).apply(
+                result(failure.clone()),
+                ImportMode::Album,
+                &DriverChoice::Auto,
+                Path::new("/music"),
+            );
+            if source == "Discogs" {
+                assert_eq!(applied.outcome, no_match().outcome);
+                assert_eq!(applied.choices.unwrap().candidates.len(), 1);
+            } else {
+                assert_eq!(applied.outcome, failure);
+            }
         }
     }
 

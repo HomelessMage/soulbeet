@@ -1292,3 +1292,28 @@ def test_dry_run_returns_candidates_without_modifying_disk_or_db(beets_env):
     assert len(run.report["tasks"]) == 1
     assert run.report["tasks"][0]["skipped"] is True
     assert len(run.report["tasks"][0]["candidates"]) >= 1
+
+
+@pytest.mark.parametrize("here,total,accepted", [(2, 3, False), (4, 6, False), (4, 5, True), (11, 12, True)])
+def test_partial_policy_checks_count_and_coverage(beets_env, here, total, accepted):
+    env = part_of_an_album(beets_env, here, total)
+    config = yaml.safe_load(beets_env.config.read_text())
+    config["soulbeet_partial"] = {"enabled": True, "min_tracks": 4, "min_coverage": 0.75}
+    beets_env.config.write_text(yaml.safe_dump(config))
+    run = beets_env.driver("auto", env=env)
+    assert run.code == 0, run
+    assert len(beets_env.music_files()) == (here if accepted else 0), run
+
+
+def test_partial_policy_rejects_a_wrong_title(beets_env):
+    env = part_of_an_album(beets_env, 4, 5)
+    config = yaml.safe_load(beets_env.config.read_text())
+    config["soulbeet_partial"] = {"enabled": True}
+    beets_env.config.write_text(yaml.safe_dump(config))
+    from mutagen.easyid3 import EasyID3
+    tags = EasyID3(next(beets_env.src.glob("*.mp3")))
+    tags["title"] = "Unrelated"
+    tags.save()
+    run = beets_env.driver("auto", env=env)
+    assert run.code == 0, run
+    assert not beets_env.music_files()

@@ -104,7 +104,7 @@ COPY build/requirements-beets.txt /tmp/requirements-beets.txt
 RUN pip install --no-cache-dir --retries 5 --timeout 60 wheel
 RUN . /tmp/tier.env \
   && pip install --no-cache-dir --retries 5 --timeout 60 -c /tmp/requirements-beets.txt \
-       "beets${BEETS_EXTRAS}" requests musicbrainzngs
+       "beets${BEETS_EXTRAS}" requests musicbrainzngs ${BEETS_PROVIDER_PACKAGES:-}
 
 # Prune the venv. beets 2.11 declares numba/scipy as deps but never imports
 # them (only lap + numpy in autotag/match.py). Stripping these and the venv

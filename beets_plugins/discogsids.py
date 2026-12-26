@@ -1,4 +1,4 @@
-"""Keep Discogs release identifiers out of MusicBrainz fields in Beets 2.11."""
+"""Keep Discogs and Bandcamp identifiers out of MusicBrainz fields in Beets 2.11."""
 
 from uuid import UUID
 
@@ -14,7 +14,7 @@ def is_mbid(value):
 
 
 def separate_ids(task, **kwargs):
-    if task.match.info.data_source != "Discogs":
+    if (task.match.info.data_source or "").casefold() not in ("discogs", "bandcamp"):
         return
     # Beets reapplies this cached mapping to the album after adding tracks.
     # Clean both representations, retaining the native discogs_* fields.

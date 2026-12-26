@@ -6,7 +6,9 @@ This doc explains how to pick the right Soulbeet image for the plugins you want,
 
 ## Image tiers
 
-Soulbeet ships three image tiers. They are strictly additive: `full` is a superset of `medium`, which is a superset of `light`.
+This fork also offers a local `discogs` build based on Light. Both this build and Full add Bandcamp metadata searches via beetcamp. See [additional sources and partial albums](beets.md#additional-sources-and-partial-albums-fork) for configuration.
+
+Upstream ships three image tiers. They are strictly additive: `full` is a superset of `medium`, which is a superset of `light`.
 
 | Tier | Plugins enabled | Image size delta | Use when |
 | --- | --- | --- | --- |

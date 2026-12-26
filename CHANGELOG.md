@@ -6,6 +6,7 @@
 
 Soulbeet can read your songs again when Navidrome hides the library folder from your account.
 
+- **Album matching**: Review suggestions even if another catalog is offline. Full and Discogs builds also search Bandcamp. Server owners can enable automatic matching for incomplete albums with matching tracks.
 - **Imports**: Use Check library again to find a song Navidrome has already indexed.
 - **Discovery**: Soulbeet can check which songs you own and read your listening history for seasonal mixes.
 - **File safety**: If Soulbeet can’t verify a song’s location, it leaves the file in place.
