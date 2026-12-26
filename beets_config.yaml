@@ -65,6 +65,6 @@ replaygain:
   backend: ffmpeg
   overwrite: yes
 
-# Keep Bandcamp slightly below a zero-penalty Discogs match on multi-source setups.
+# Prefer equivalent Discogs albums in discogsids, without penalizing other sources.
 bandcamp:
-  data_source_mismatch_penalty: 0.1
+  data_source_mismatch_penalty: 0.0

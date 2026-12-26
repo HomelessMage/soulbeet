@@ -218,7 +218,7 @@ match:
 ### Additional sources and partial albums (fork)
 
 The `discogs` and `full` builds install beetcamp 0.26.0. Bandcamp supplies
-metadata candidates at import time. Its source mismatch penalty defaults to 0.1 in the fork and can be set with `bandcamp.data_source_mismatch_penalty`. It does not add a download backend.
+metadata candidates at import time. The default source mismatch weight is zero. It does not add a download backend.
 When an automatic lookup fails but another provider returns choices for
 each skipped task, the picker keeps those choices. With no usable
 alternatives the lookup error remains visible. Manual choices and duplicate
@@ -229,7 +229,7 @@ sources explicitly. Example for the discogs build (keep your existing
 private `discogs.user_token` setting):
 
 ```yaml
-plugins: discogs discogsids musicbrainz mbtwopass bandcamp
+plugins: catalogretry discogs discogsids musicbrainz mbtwopass bandcamp
 soulbeet_partial:
   enabled: true
   min_tracks: 4
@@ -272,3 +272,16 @@ at one second and double up to 16 seconds, plus up to half a second of
 jitter. A longer Retry-After takes precedence. If it exceeds 60 seconds
 the request fails without another attempt. Multiple requests per album
 can make imports slower during an outage.
+
+### Discogs preference
+
+With Discogs enabled, the `discogsids` plugin prefers a complete Discogs
+album within 0.02 of the leading distance when both matches already have
+a strong recommendation. The artist, album and track titles for every
+mapped file must agree. Conflicting years, barcodes or catalog numbers
+block the preference. A missing identifier is allowed. Single tracks,
+explicit release IDs and partial albums keep their normal ranking.
+
+For older overlays, set `match.distance_weights.data_source` to 0.0 and
+remove nonzero `data_source_mismatch_penalty` overrides for MusicBrainz
+and Bandcamp. This keeps the original scores and automatic import thresholds.

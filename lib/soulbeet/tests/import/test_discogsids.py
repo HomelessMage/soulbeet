@@ -47,3 +47,41 @@ def test_bandcamp_candidates_use_the_configured_penalty(monkeypatch):
         assert metadata_plugins.get_penalty("bandcamp") == 0.1
     finally:
         metadata_plugins.get_penalty.cache_clear()
+
+
+def test_discogs_priority(monkeypatch):
+    from beets import config
+    from beets.autotag import match
+    from beets.autotag.distance import Distance
+    from beets.autotag.hooks import AlbumInfo, AlbumMatch, TrackInfo
+
+    plugin = run_path(str(Path(__file__).resolve().parents[4] / "beets_plugins/discogsids.py"))
+    monkeypatch.setattr(match, "_sort_candidates", match._sort_candidates)
+    plugin["install_priority"]()
+    installed = match._sort_candidates
+    plugin["install_priority"]()
+    assert installed is match._sort_candidates
+
+    def album(source, score, year=2020, title="Song"):
+        track = TrackInfo(title=title)
+        info = AlbumInfo([track], artist="Artist", album="Album", year=year, data_source=source)
+        distance = Distance()
+        distance.add("album", score)
+        return AlbumMatch(distance, info, {1: track})
+
+    limit = config["match"]["strong_rec_thresh"].as_number()
+    for source in ("MusicBrainz", "bandcamp"):
+        best = album(source, 0)
+        close = album("Discogs", 0.01)
+        assert installed(iter([best, close])) == [close, best]
+        assert float(close.distance) == 0.01
+        assert installed([best]) == [best]
+        assert installed([best, album("Discogs", 0)])[0].info.data_source == "Discogs"
+        for other in (album("Discogs", 0.03), album("Discogs", 0.01, 2021),
+                      album("Discogs", 0.01, title="Different")):
+            assert installed([other, best])[0] is best
+        close.extra_tracks.append(TrackInfo(title="Bonus"))
+        assert installed([best, close])[0] is best
+        borderline = album(source, limit - 0.005)
+        assert installed([borderline, album("Discogs", limit + 0.005)])[0] is borderline
+    assert installed([]) == []
