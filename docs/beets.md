@@ -246,3 +246,29 @@ are durations when both sides provide them. Coverage is the number of local
 tracks divided by the release track count. Missing audio is never generated.
 Normally strong Beets matches remain unchanged. Enabling Bandcamp sends
 search metadata to Bandcamp. Remove `bandcamp` from the plugin list to opt out.
+
+### Catalog search and MusicBrainz retries (fork)
+
+All tiers include `catalogretry`. If your overlay replaces the plugin list,
+include `catalogretry` alongside your metadata providers. Defaults are:
+
+```yaml
+catalogretry:
+  normalize: true
+  retries_503: 8
+```
+
+When the first results lack an exact artist and title match, the plugin
+can try a second query with normalized spacing, punctuation, ё/е and
+common year, format and remaster labels removed from titles. For example,
+`S L O W [FLAC]` becomes `SLOW`. Discogs album searches also use the artist
+unless a compilation is likely. Results are merged by provider ID. This
+changes neither source tags nor the criteria for accepting a match.
+Set `normalize: false` to disable these extra searches.
+
+For MusicBrainz GET requests returning HTTP 503, the plugin replaces the
+standard retry schedule. Set the retry count from 0 to 10. Delays start
+at one second and double up to 16 seconds, plus up to half a second of
+jitter. A longer Retry-After takes precedence. If it exceeds 60 seconds
+the request fails without another attempt. Multiple requests per album
+can make imports slower during an outage.
