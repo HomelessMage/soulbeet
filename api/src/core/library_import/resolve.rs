@@ -14,7 +14,7 @@ use crate::core::library_import::scan::validated_unit_files_in;
 use crate::core::library_import::tag_edits::PendingTagEdits;
 use crate::db::DB;
 use crate::import_queue::{
-    musicbrainz_id, stamp_tags_on_files, validate_tag_overrides_for_mode, Duplicates, ImportJob,
+    manual_pick, stamp_tags_on_files, validate_tag_overrides_for_mode, Duplicates, ImportJob,
     ImportQueue, IMPORT_QUEUE,
 };
 use crate::models::library_import::{
@@ -585,14 +585,7 @@ fn resolve_choice(
             ))
         }
         ImportChoice::MusicBrainz(text) => {
-            let id = musicbrainz_id(text, mode).map_err(|r| r.failure)?;
-            Ok((
-                DriverChoice::Pick {
-                    data_source: "MusicBrainz".to_string(),
-                    id,
-                },
-                None,
-            ))
+            Ok((manual_pick(text, mode).map_err(|r| r.failure)?, None))
         }
     }
 }

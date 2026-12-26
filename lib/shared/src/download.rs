@@ -1268,7 +1268,7 @@ pub enum ImportChoice {
     AsSingletons,
     /// One of the candidates beets found for this import.
     Candidate { data_source: String, id: String },
-    /// A MusicBrainz link or ID as the user typed it.
+    /// Manual link or ID (MusicBrainz, or Discogs for albums). Legacy wire name.
     MusicBrainz(String),
 }
 

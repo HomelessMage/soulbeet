@@ -541,7 +541,7 @@ fn without_a_match_the_link_leads_and_is_not_offered_twice() {
         texts(&page),
         [
             "No automatic matches found.",
-            "MusicBrainz release link or ID",
+            "MusicBrainz or Discogs release link or ID",
             "Import with this link",
             "Other ways to import",
             "Edit tags",
@@ -672,7 +672,7 @@ fn files_without_tags_that_have_matches_show_both() {
         "Check the album and track list",
         "Import selected edition",
         "Other ways to import",
-        "Use a MusicBrainz link",
+        "Use a release link or ID",
         "Edit tags",
         "Some files have no tags.",
         "Artist / Album Artist (required)",

@@ -698,7 +698,7 @@ test('matches that load again by keyboard take the focus', async ({ context, pag
 });
 
 for (const [without, found, field] of [
-  ['a match', { ...editions, candidates: [] }, 'MusicBrainz release link or ID'],
+  ['a match', { ...editions, candidates: [] }, 'MusicBrainz or Discogs release link or ID'],
   ['a match and tags', { ...editions, candidates: [], missing_tags: true }, 'Artist / Album Artist (required)'],
 ] as const) {
   test(`trying again by keyboard gives the focus to the field that stands there without ${without}`, async ({
@@ -774,7 +774,7 @@ for (const width of [390, 1280]) {
     const card = list.locator('.rounded-\\[12px\\]').first();
     await card.getByRole('button', { name: 'Choose match' }).click();
     await card.getByRole('button', { name: 'Other ways to import' }).click();
-    const names = [/^Use a MusicBrainz link/, /^Edit tags/, /^Import tracks separately/];
+    const names = [/^Use a release link or ID/, /^Edit tags/, /^Import tracks separately/];
     const boxes = () => Promise.all(
       [...names.map((name) => card.getByRole('button', { name })), card].map(async (part) => (await part.boundingBox())!),
     );
@@ -786,7 +786,7 @@ for (const width of [390, 1280]) {
     expect(under(whole!) - 1 - under(separately!)).toBeCloseTo(8, 0);
 
     await card.getByRole('button', { name: names[0] }).click();
-    const field = card.getByRole('textbox', { name: 'MusicBrainz release link or ID' });
+    const field = card.getByRole('textbox', { name: 'MusicBrainz or Discogs release link or ID' });
     const [row, next] = await boxes();
     const label = (await card.locator('label').filter({ has: page.getByRole('textbox') }).boundingBox())!;
     const send = (await card.getByRole('button', { name: 'Import with this link' }).boundingBox())!;

@@ -76,7 +76,9 @@ Press **Choose match** to compare the recordings or editions beets found, best f
 
 If none of the matches fits, open **Other ways to import**:
 
--   **Use a MusicBrainz link** takes the link or ID of a release for an album, or of a recording for a track.
+-   **Use a release link or ID** accepts a MusicBrainz release or a Discogs release for an album. Paste a Discogs release URL (including localized links), a numeric release ID, or a reference such as `[r123]`. A master groups multiple editions, so open the specific edition first. For a single track, **Use a MusicBrainz link** still expects a recording.
+
+    Discogs requires the Full image or a local build with `docker build --build-arg TIER=discogs -t soulbeet:discogs .`. Enable `discogs discogsids` in the Beets plugins (the second plugin prevents numeric Discogs IDs from being written as MusicBrainz IDs) and configure `discogs.user_token` in a private [overlay](beets-plugins.md#per-plugin-configuration). The overlay replaces the plugin list, so include the other plugins you use. This adds manual matching only. Catalog search is unchanged.
 -   **Edit tags** lets you enter the artist, album and year yourself.
 -   **Import tracks separately** looks up each track of an album by itself.
 

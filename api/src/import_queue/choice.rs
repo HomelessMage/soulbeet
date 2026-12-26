@@ -11,7 +11,7 @@ const ANOTHER_IMPORT: &str = "Another import is kept for this download by now";
 const FILES_GONE: &str = "The kept files are gone";
 const NO_CHOICES: &str = "This import has no matches to pick from";
 const UNKNOWN_CANDIDATE: &str = "That match is not one beets found for this import";
-const NOT_AN_ID: &str = "That is not a MusicBrainz link or ID";
+const NOT_AN_ID: &str = "Expected a MusicBrainz ID or link, or a Discogs release for an album";
 const TAG_OVERRIDES_EMPTY: &str = "Artist and title are required to tag and import as-is";
 const ALBUM_TAG_OVERRIDES_EMPTY: &str =
     "Artist and album are required to tag and import an album as-is";
@@ -262,11 +262,65 @@ pub(super) fn resolve(
                 false => Err(unknown_candidate()),
             }
         }
-        ImportChoice::MusicBrainz(text) => Ok(DriverChoice::Pick {
-            data_source: MUSICBRAINZ.to_string(),
-            id: musicbrainz_id(text, job.mode)?,
-        }),
+        ImportChoice::MusicBrainz(text) => manual_pick(text, job.mode),
     }
+}
+
+// Keep the existing wire format for the shared link field.
+pub(crate) fn manual_pick(text: &str, mode: ImportMode) -> Result<DriverChoice, ImportRefusal> {
+    if mode == ImportMode::Album {
+        if let Some(id) = discogs_release(text.trim()) {
+            return Ok(DriverChoice::Pick {
+                data_source: "Discogs".into(),
+                id: id.to_string(),
+            });
+        }
+    }
+    Ok(DriverChoice::Pick {
+        data_source: MUSICBRAINZ.into(),
+        id: musicbrainz_id(text, mode)?,
+    })
+}
+
+// Only forward a canonical positive number to beets, never the supplied URL.
+fn discogs_release(input: &str) -> Option<u64> {
+    fn number(s: &str) -> Option<u64> {
+        if !s.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        s.parse().ok().filter(|n| *n > 0)
+    }
+    if !input.contains('/') {
+        return number(
+            input
+                .strip_prefix("[r")
+                .and_then(|s| s.strip_suffix(']'))
+                .unwrap_or(input),
+        );
+    }
+    let lower = input.to_ascii_lowercase();
+    let link = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+        .unwrap_or(&lower);
+    let path = link.split(['?', '#']).next()?.trim_end_matches('/');
+    let mut parts = path.split('/');
+    if !matches!(parts.next()?, "discogs.com" | "www.discogs.com") {
+        return None;
+    }
+    let first = parts.next()?;
+    if first != "release"
+        && !(first.len() == 2
+            && first.bytes().all(|b| b.is_ascii_alphabetic())
+            && parts.next()? == "release")
+    {
+        return None;
+    }
+    let id = parts.next()?.split('-').next()?;
+    if parts.next().is_some() {
+        return None;
+    }
+    number(id)
 }
 
 /// The MBID in a bare ID or a musicbrainz.org link, refusing a link to an
@@ -356,6 +410,39 @@ mod tests {
             data_source: data_source.into(),
             id: id.into(),
         }
+    }
+
+    #[test]
+    fn manual_discogs_releases_are_album_only() {
+        let album = with_choices(ImportMode::Album, vec![]);
+        for text in [
+            " 123 ",
+            "[r123]",
+            "https://www.discogs.com/ru/release/123-Title?foo=1#x",
+            "discogs.com/release/123/",
+        ] {
+            assert_eq!(
+                resolve(&ImportChoice::MusicBrainz(text.into()), &album),
+                Ok(pick("Discogs", "123"))
+            );
+            assert!(manual_pick(text, ImportMode::Singleton).is_err());
+        }
+        for text in [
+            "0",
+            "-123",
+            "1e3",
+            "https://discogs.com/master/123",
+            "discogs.com/artist/123",
+            "discogs.com.evil/release/123",
+            "discogs.com/release/123/extra",
+            "discogs.com/release/123x",
+        ] {
+            assert!(manual_pick(text, ImportMode::Album).is_err(), "{text}");
+        }
+        assert_eq!(
+            manual_pick(MBID, ImportMode::Album),
+            Ok(pick("MusicBrainz", MBID))
+        );
     }
 
     #[test]
@@ -599,7 +686,7 @@ mod tests {
                 InvalidInput,
                 Stage::Input,
                 NeedsDecision,
-                "That is not a MusicBrainz link or ID",
+                "Expected a MusicBrainz ID or link, or a Discogs release for an album",
                 KeptImport::Kept,
             ),
             (

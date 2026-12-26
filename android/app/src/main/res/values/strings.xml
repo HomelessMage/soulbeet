@@ -1082,7 +1082,7 @@
         <item quantity="other">%2$s of %1$d tracks match</item>
     </plurals>
     <string name="downloads_picker_mb_recording">MusicBrainz recording link or ID</string>
-    <string name="downloads_picker_mb_release">MusicBrainz release link or ID</string>
+    <string name="downloads_picker_mb_release">MusicBrainz or Discogs release link or ID</string>
     <string name="downloads_picker_no_matches">No automatic matches found.</string>
     <string name="downloads_picker_other_ways">Other ways to import</string>
     <string name="downloads_picker_show_all">Show all %1$d matches</string>
@@ -1110,7 +1110,7 @@
     <string name="downloads_refused_changed">This download changed in the meantime. Choose again.</string>
     <string name="downloads_refused_files_gone">The downloaded files are gone or have changed. Download the music again.</string>
     <string name="downloads_refused_input">Check what you entered and try again.</string>
-    <string name="downloads_refused_link">That link does not fit. A track needs a MusicBrainz recording, an album a release.</string>
+    <string name="downloads_refused_link">Use a MusicBrainz recording for a track or a MusicBrainz or Discogs release for an album.</string>
     <string name="downloads_refused_match">That release does not fit. Choose another match.</string>
     <string name="downloads_refused_moved_on">This download may already be finished, or handled on another device.</string>
     <string name="downloads_refused_source_gone">This source is no longer available. Search again.</string>

@@ -1410,6 +1410,7 @@
   "downloads.refused_link": {
     "context": "After an import with a link to an artist, or to a release where a recording is needed",
     "protected_terms": [
+      "Discogs",
       "MusicBrainz"
     ],
     "android": "app"
@@ -1592,6 +1593,7 @@
     "context": "Label of a field",
     "android": "app",
     "protected_terms": [
+      "Discogs",
       "MusicBrainz"
     ]
   },
@@ -1622,6 +1624,9 @@
   "downloads.picker_other_ways": {
     "context": "Unfolds a link, tags typed by hand and every track by itself",
     "android": "app"
+  },
+  "downloads.picker_album_link": {
+    "context": "Opens manual release entry for MusicBrainz or Discogs"
   },
   "downloads.picker_use_link": {
     "protected_terms": [

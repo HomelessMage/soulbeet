@@ -461,7 +461,7 @@ test('a typed MusicBrainz recording link imports with it, and a release link is 
   await importButton.click();
   // The refusal shows once, beside the button. The row still needs a match.
   await expect(row.getByRole('status').filter({ hasText: 'does not fit' })).toHaveText(
-    'That link does not fit. A track needs a MusicBrainz recording, an album a release.',
+    'Use a MusicBrainz recording for a track or a MusicBrainz or Discogs release for an album.',
   );
   await expect(row.getByRole('button', { name: 'Hide matches' })).toBeVisible();
   expect(await mbPathsSince(asked)).toEqual([]);

@@ -1082,7 +1082,7 @@
         <item quantity="other">Passende Titel: %2$s von %1$d</item>
     </plurals>
     <string name="downloads_picker_mb_recording">MusicBrainz-Aufnahmelink oder ID</string>
-    <string name="downloads_picker_mb_release">MusicBrainz-Veröffentlichungslink oder ID</string>
+    <string name="downloads_picker_mb_release">Link oder ID der Veröffentlichung bei MusicBrainz oder Discogs</string>
     <string name="downloads_picker_no_matches">Keine automatischen Treffer gefunden.</string>
     <string name="downloads_picker_other_ways">Andere Importwege</string>
     <string name="downloads_picker_show_all">Alle %1$d Treffer anzeigen</string>
@@ -1110,7 +1110,7 @@
     <string name="downloads_refused_changed">Dieser Download hat sich inzwischen geändert. Wähle noch einmal.</string>
     <string name="downloads_refused_files_gone">Die heruntergeladenen Dateien fehlen oder wurden geändert. Lade die Musik erneut herunter.</string>
     <string name="downloads_refused_input">Prüfe deine Eingabe und versuche es erneut.</string>
-    <string name="downloads_refused_link">Dieser Link passt nicht. Ein Titel braucht eine MusicBrainz-Aufnahme, ein Album eine Veröffentlichung.</string>
+    <string name="downloads_refused_link">Für Titel brauchst du eine MusicBrainz-Aufnahme, für Alben eine Veröffentlichung bei MusicBrainz oder Discogs.</string>
     <string name="downloads_refused_match">Diese Veröffentlichung passt nicht. Wähle einen anderen Treffer.</string>
     <string name="downloads_refused_moved_on">Dieser Download ist vielleicht schon fertig oder wurde auf einem anderen Gerät erledigt.</string>
     <string name="downloads_refused_source_gone">Diese Quelle ist nicht mehr verfügbar. Suche erneut.</string>

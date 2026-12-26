@@ -1082,7 +1082,7 @@
         <item quantity="other">Canciones que coinciden: %2$s de %1$d</item>
     </plurals>
     <string name="downloads_picker_mb_recording">Enlace o ID de grabación MusicBrainz</string>
-    <string name="downloads_picker_mb_release">Enlace o ID de lanzamiento MusicBrainz</string>
+    <string name="downloads_picker_mb_release">Enlace o ID de lanzamiento de MusicBrainz o Discogs</string>
     <string name="downloads_picker_no_matches">No se encontraron coincidencias automáticas.</string>
     <string name="downloads_picker_other_ways">Otras formas de importar</string>
     <string name="downloads_picker_show_all">Mostrar las %1$d coincidencias</string>
@@ -1110,7 +1110,7 @@
     <string name="downloads_refused_changed">Esta descarga ha cambiado mientras tanto. Vuelve a elegir.</string>
     <string name="downloads_refused_files_gone">Los archivos descargados ya no están o han cambiado. Vuelve a descargar la música.</string>
     <string name="downloads_refused_input">Revisa lo que has escrito e inténtalo de nuevo.</string>
-    <string name="downloads_refused_link">Ese enlace no encaja. Una canción necesita una grabación de MusicBrainz, un álbum un lanzamiento.</string>
+    <string name="downloads_refused_link">Usa una grabación de MusicBrainz para canciones o un lanzamiento de MusicBrainz o Discogs para álbumes.</string>
     <string name="downloads_refused_match">Ese lanzamiento no encaja. Elige otra coincidencia.</string>
     <string name="downloads_refused_moved_on">Puede que esta descarga ya haya terminado o se haya gestionado en otro dispositivo.</string>
     <string name="downloads_refused_source_gone">Esta fuente ya no está disponible. Vuelve a buscar.</string>

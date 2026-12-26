@@ -1082,7 +1082,7 @@
         <item quantity="other">Titres correspondants : %2$s sur %1$d</item>
     </plurals>
     <string name="downloads_picker_mb_recording">Lien ou ID d\'enregistrement MusicBrainz</string>
-    <string name="downloads_picker_mb_release">Lien ou ID de sortie MusicBrainz</string>
+    <string name="downloads_picker_mb_release">Lien ou ID de sortie MusicBrainz ou Discogs</string>
     <string name="downloads_picker_no_matches">Aucune correspondance automatique trouvée.</string>
     <string name="downloads_picker_other_ways">Autres façons d\'importer</string>
     <string name="downloads_picker_show_all">Afficher les %1$d éditions</string>
@@ -1110,7 +1110,7 @@
     <string name="downloads_refused_changed">Ce téléchargement a changé entre-temps. Choisissez à nouveau.</string>
     <string name="downloads_refused_files_gone">Les fichiers téléchargés ont disparu ou ont changé. Téléchargez à nouveau la musique.</string>
     <string name="downloads_refused_input">Vérifiez votre saisie et réessayez.</string>
-    <string name="downloads_refused_link">Ce lien ne convient pas. Il faut un enregistrement MusicBrainz pour un titre, une sortie pour un album.</string>
+    <string name="downloads_refused_link">Pour un titre, indiquez un enregistrement MusicBrainz. Pour un album, une sortie MusicBrainz ou Discogs.</string>
     <string name="downloads_refused_match">Cette édition ne convient pas. Choisissez-en une autre.</string>
     <string name="downloads_refused_moved_on">Ce téléchargement est peut-être déjà terminé, ou géré sur un autre appareil.</string>
     <string name="downloads_refused_source_gone">Cette source n\'est plus disponible. Relancez la recherche.</string>

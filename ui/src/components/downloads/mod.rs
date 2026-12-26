@@ -1212,7 +1212,7 @@ mod tests {
             (
                 unfit(),
                 &link,
-                "That link does not fit. A track needs a MusicBrainz recording, an album a release.",
+                "Use a MusicBrainz recording for a track or a MusicBrainz or Discogs release for an album.",
                 true,
             ),
             (
@@ -1666,7 +1666,7 @@ mod tests {
                 rsx! { HostedTransfers { hosted, empty: rsx! {}, shown: true } }
             });
             let html = |dom: &VirtualDom| dioxus_ssr::render(dom);
-            let field = "MusicBrainz release link or ID";
+            let field = "MusicBrainz or Discogs release link or ID";
             let refused = "That link does not fit.";
             // The dots are built before the button.
             let button = crate::listeners(&mut dom, "click")[1];

@@ -1164,7 +1164,7 @@
         <item quantity="other">Совпадает треков: %2$s из %1$d</item>
     </plurals>
     <string name="downloads_picker_mb_recording">Ссылка или ID записи MusicBrainz</string>
-    <string name="downloads_picker_mb_release">Ссылка или ID релиза MusicBrainz</string>
+    <string name="downloads_picker_mb_release">Ссылка или ID релиза MusicBrainz или Discogs</string>
     <string name="downloads_picker_no_matches">Автоматические совпадения не найдены.</string>
     <string name="downloads_picker_other_ways">Другие способы импорта</string>
     <string name="downloads_picker_show_all">Показать все совпадения: %1$d</string>
@@ -1192,7 +1192,7 @@
     <string name="downloads_refused_changed">За это время загрузка изменилась. Сделайте выбор еще раз.</string>
     <string name="downloads_refused_files_gone">Скачанные файлы удалены или изменены. Скачайте музыку заново.</string>
     <string name="downloads_refused_input">Проверьте введенные данные и повторите попытку.</string>
-    <string name="downloads_refused_link">Эта ссылка не подходит. Для трека нужна запись MusicBrainz, для альбома нужен релиз.</string>
+    <string name="downloads_refused_link">Для трека нужна запись MusicBrainz, для альбома нужен релиз MusicBrainz или Discogs.</string>
     <string name="downloads_refused_match">Этот релиз не подходит. Выберите другое совпадение.</string>
     <string name="downloads_refused_moved_on">Возможно, загрузка уже завершена или обработана на другом устройстве.</string>
     <string name="downloads_refused_source_gone">Этот источник больше недоступен. Повторите поиск.</string>

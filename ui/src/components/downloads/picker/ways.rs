@@ -290,7 +290,7 @@ pub(super) fn OtherWays(
                         ),
                         _ => (
                             rsx! { IconLink { size: 20 } },
-                            t.downloads_picker_use_link(),
+                            if is_album { t.downloads_picker_album_link() } else { t.downloads_picker_use_link() },
                             if is_album { t.downloads_picker_use_link_hint() } else { t.downloads_picker_use_link_hint_song() },
                         ),
                     };
