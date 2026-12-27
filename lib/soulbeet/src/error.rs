@@ -21,11 +21,9 @@ pub enum SoulseekError {
     #[error("API error: {status} - {message}")]
     Api { status: u16, message: String },
 
-    /// The batch enqueue route answered 404: it only exists since slskd 0.26.
-    #[error(
-        "API error: 404 - transfers/downloads/batches not found; slskd 0.26 or newer is required ({body})"
-    )]
-    SlskdTooOld { body: String },
+    /// Older versions lack the batch endpoint or bind "batches" as a username.
+    #[error("Incompatible batch API; slskd 0.26 or newer is required ({body})")]
+    SlskdTooOld { status: Option<u16>, body: String },
 
     /// slskd answered `status` with `body`, `User {username} appears to be
     /// offline`, for a peer that is offline or that it blacklists.
@@ -212,9 +210,8 @@ impl SoulseekError {
         };
         let (status, raw) = match self {
             SoulseekError::Api { status, message } => (Some(*status), message.clone()),
-            SoulseekError::SlskdTooOld { body } | SoulseekError::SearchGone { body } => {
-                (Some(404), body.clone())
-            }
+            SoulseekError::SlskdTooOld { status, body } => (*status, body.clone()),
+            SoulseekError::SearchGone { body } => (Some(404), body.clone()),
             SoulseekError::UserOffline { status, body, .. } => (Some(*status), body.clone()),
             SoulseekError::SearchQueryRejected { body }
             | SoulseekError::SearchAlreadyRunning { body } => (Some(400), body.clone()),
@@ -339,7 +336,10 @@ mod tests {
                 RetryAdvice::OtherSource,
             ),
             (
-                SoulseekError::SlskdTooOld { body: "nf".into() },
+                SoulseekError::SlskdTooOld {
+                    status: Some(404),
+                    body: "nf".into(),
+                },
                 Stage::Enqueue,
                 FailureCode::SlskdTooOld,
                 RetryAdvice::NeedsUser,
@@ -392,7 +392,11 @@ mod tests {
             (cause.service, cause.status, cause.raw.as_str()),
             (Service::Slskd, Some(503), "body")
         );
-        let too_old = SoulseekError::SlskdTooOld { body: "nf".into() }.failure(Stage::Enqueue, "m");
+        let too_old = SoulseekError::SlskdTooOld {
+            status: Some(404),
+            body: "nf".into(),
+        }
+        .failure(Stage::Enqueue, "m");
         assert_eq!(
             too_old.user_action.unwrap().code,
             UserActionCode::UpgradeBackend
@@ -715,10 +719,15 @@ mod tests {
     #[test]
     fn slskd_too_old_reads_as_before() {
         assert_eq!(
-            SoulseekError::SlskdTooOld { body: "nf".into() }.to_string(),
-            "API error: 404 - transfers/downloads/batches not found; slskd 0.26 or newer is required (nf)"
+            SoulseekError::SlskdTooOld {
+                status: Some(404),
+                body: "nf".into()
+            }
+            .to_string(),
+            "Incompatible batch API; slskd 0.26 or newer is required (nf)"
         );
         assert!(!SoulseekError::SlskdTooOld {
+            status: Some(404),
             body: String::new()
         }
         .is_retryable());

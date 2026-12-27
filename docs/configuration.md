@@ -2,6 +2,8 @@
 
 This page covers the ready-to-run `compose.yaml` defaults, the environment variables Soulbeet reads, and the settings kept in the web UI.
 
+Set `SOULBEET_LIBRARY_MIXES=true` on the server to use library-only rolling and seasonal mixes for all users. The default is off. Restart the server after changing it. For batch downloads use slskd 0.26 or newer.
+
 ## Ready-to-run `compose.yaml` defaults
 
 Run `docker compose up -d` with the [supplied Compose file](../compose.yaml). It starts Soulbeet Full, Navidrome and slskd. No `.env` file is required. To change the defaults, copy [`.env.example`](../.env.example) to `.env` before starting.

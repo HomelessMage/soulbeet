@@ -2,6 +2,10 @@
 
 This guide covers Soulbeet's Discovery & Listening Studio: **Play a Mood**, **Living Mixes**, **Daily Mixes**, **Weather-Reactive Moment Mixes**, **Track Sound Profile**, **Your Sound**, **Seasonal Packs**, rolling discovery profiles, fast **Triage Mode**, **Unified Start Radio**, and **one-star deletion**.
 
+## Library-only mixes
+
+With `SOULBEET_LIBRARY_MIXES=true`, enabled rolling profiles use existing Navidrome songs. Comfort Zone favors favorites and frequently played tracks. Fresh Picks favors recent additions with few plays. Deep Cuts favors rarely played songs. Ties rotate daily at midnight UTC. Each artist can appear twice per mix. Seasonal packs only show local matches and can be empty. Refreshing these mixes creates no copies or download jobs.
+
 ## Navidrome configuration
 
 Your Soulbeet folder paths must point to the same physical directories that Navidrome's music library uses. The mount paths inside each container can differ (for example Soulbeet at `/music`, Navidrome at `/media/music`), as long as they map to the same files on the host. Soulbeet learns where each Navidrome library is from the files it imports; set `NAVIDROME_MUSIC_PATH` to where Soulbeet sees Navidrome's default library to give it that root from the start (see [configuration.md](configuration.md)).

@@ -2110,6 +2110,45 @@ pub async fn generate_discovery_playlist_for_profiles(
         });
     }
 
+    if crate::core::contextual::library_mixes() {
+        let user = crate::models::user::User::find_by_id(user_id)
+            .await
+            .map_err(|e| run_database_failure(Stage::Input, e))?
+            .ok_or_else(discovery_folder_required)?;
+        let ctx = crate::auth::UserCtx {
+            user_id: user.id,
+            username: user.username,
+            role: user.role,
+        };
+        let mut profiles = Vec::new();
+        for profile in selected_profiles {
+            let list = crate::core::contextual::resolve_contextual_mix_playlist_in(
+                &crate::db::DB,
+                &crate::core::index::ServerNavidrome,
+                crate::config::CONFIG.navidrome_music_path(),
+                &ctx,
+                &profile.name().to_ascii_lowercase(),
+                false,
+                chrono::Utc::now(),
+            )
+            .await?;
+            info!(
+                "Library mix {}: {} playable songs",
+                profile.name(),
+                list.tracks.len()
+            );
+            profiles.push(ProfileGenerationStats {
+                profile: profile.name().into(),
+                target: list.summary.target_tracks,
+                ..Default::default()
+            });
+        }
+        return Ok(GenerationResult {
+            total_imported: 0,
+            profiles,
+        });
+    }
+
     // Shown as the run's error, so the user sees why nothing was imported.
     if let Some(failure) = crate::importer_health::blocking_failure().await {
         return Err(failure);
@@ -3012,6 +3051,9 @@ async fn generate_seasonal_packs_scoped(
     use futures::FutureExt;
     use shared::navidrome::{GenerationResult, GenerationStatus, ProfilePhase, ProfileProgress};
 
+    if crate::core::contextual::library_mixes() {
+        return Ok(SeasonalGenerationOutcome::default());
+    }
     let settings = UserSettings::get(user_id)
         .await
         .map_err(|e| run_database_failure(Stage::Input, e))?;

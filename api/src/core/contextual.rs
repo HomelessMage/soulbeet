@@ -3460,6 +3460,9 @@ fn apply_rolling_preparation(
 ) {
     use shared::navidrome::{GenerationStatus, ProfilePhase};
     use shared::recommendation::MixPreparationState;
+    if library_mixes() {
+        return;
+    }
 
     let profile_name = profile.name();
     let active_profile = progress
@@ -3507,6 +3510,9 @@ fn apply_seasonal_preparation(
 ) {
     use shared::navidrome::{GenerationStatus, ProfilePhase};
     use shared::recommendation::MixPreparationState;
+    if library_mixes() {
+        return;
+    }
 
     let label = seasonal_progress_label(def);
     let active = progress
@@ -3544,6 +3550,65 @@ fn rolling_profile_for_slug(slug: &str) -> Option<DiscoveryProfile> {
         "adventurous" => Some(DiscoveryProfile::Adventurous),
         _ => None,
     }
+}
+
+pub(crate) fn library_mixes() -> bool {
+    matches!(
+        std::env::var("SOULBEET_LIBRARY_MIXES").as_deref(),
+        Ok("true" | "1")
+    )
+}
+
+// References only: never put an owned song into the staging or expiry lifecycle.
+fn library_profile_tracks(
+    user: &str,
+    profile: DiscoveryProfile,
+    songs: &[CatalogSong],
+    deleted: &HashSet<String>,
+    target: usize,
+    now: chrono::DateTime<Utc>,
+) -> Vec<ContextualMixTrack> {
+    let date = now.format("%Y-%m-%d").to_string();
+    let slug = profile.name().to_ascii_lowercase();
+    let mut ranked: Vec<_> = songs
+        .iter()
+        .filter(|s| {
+            !s.id.is_empty()
+                && !deleted.contains(&s.id)
+                && !matches!(s.rating, 1 | 2)
+                && !is_staged_discovery_path(&s.path)
+        })
+        .collect();
+    ranked.sort_by_cached_key(|s| {
+        let rank = match profile {
+            DiscoveryProfile::Conservative => {
+                (!s.starred && s.rating < 4, u64::MAX - s.play_count.min(12))
+            }
+            DiscoveryProfile::Balanced => (
+                s.play_count > 1,
+                u64::MAX
+                    - s.created_at
+                        .map_or(0, |v| v.timestamp().max(0) as u64 / 86400),
+            ),
+            DiscoveryProfile::Adventurous => (s.starred, s.play_count),
+        };
+        (rank, daily_track_hash(user, &slug, &date, &s.id))
+    });
+    let mut seen = HashSet::new();
+    let mut artists = HashMap::new();
+    ranked
+        .into_iter()
+        .filter(|s| {
+            let n = artists.entry(s.artist_key.clone()).or_insert(0);
+            if *n >= 2 || !seen.insert(s.track_key.clone()) {
+                return false;
+            }
+            *n += 1;
+            true
+        })
+        .take(target)
+        .map(|s| catalog_song_to_mix_track(s, &slug, None, None))
+        .collect()
 }
 
 fn build_rolling_mix_tracks(
@@ -3592,6 +3657,7 @@ fn build_rolling_mix_tracks(
 
 #[allow(clippy::too_many_arguments)]
 async fn cached_rolling_mix_tracks(
+    settings: &UserSettings,
     user_id: &str,
     profile: DiscoveryProfile,
     catalog: Option<&Arc<UserCatalog>>,
@@ -3603,6 +3669,25 @@ async fn cached_rolling_mix_tracks(
     sonic_snapshot: &mut Option<(u64, Option<Arc<SonicSnapshot>>)>,
     now: chrono::DateTime<Utc>,
 ) -> Arc<Vec<ContextualMixTrack>> {
+    if library_mixes()
+        && settings.discovery_enabled
+        && parse_profiles(&settings.discovery_profiles).contains(&profile)
+    {
+        let target = settings
+            .parse_track_counts()
+            .get(profile.name())
+            .copied()
+            .unwrap_or(10);
+        let songs = catalog.map_or(&[][..], |c| c.songs.as_slice());
+        return Arc::new(library_profile_tracks(
+            user_id,
+            profile,
+            songs,
+            recently_deleted,
+            target as usize,
+            now,
+        ));
+    }
     let Some(catalog) = catalog else {
         return Arc::new(
             build_rolling_mix_tracks(profile, None, pending, recently_deleted, candidate_scores)
@@ -3756,7 +3841,7 @@ fn summarize_rolling_profile(
         built_in: true,
         country_code: None,
         local_pct: None,
-        owned_pct: 0,
+        owned_pct: if library_mixes() { 100 } else { 0 },
         offline_priority: false,
         exclude_from_core_taste: false,
         steering: None,
@@ -4113,7 +4198,7 @@ pub(crate) async fn list_active_contextual_mixes_with_weather_expiry_in(
     let needs_reconcile = pending.iter().any(needs_song_id_reconciliation);
     let sonic_ready = crate::core::sonic::SONIC.has_embeddings();
 
-    let catalog = if has_active_contextual || needs_reconcile || sonic_ready {
+    let catalog = if has_active_contextual || needs_reconcile || sonic_ready || (settings.discovery_enabled && library_mixes()) {
         linked_mix_catalog(navidrome, ctx).await?
     } else {
         None
@@ -4256,6 +4341,7 @@ pub(crate) async fn list_active_contextual_mixes_with_weather_expiry_in(
         };
         for profile in parse_profiles(&settings.discovery_profiles) {
             let playable_count = cached_rolling_mix_tracks(
+                &settings,
                 &ctx.user_id,
                 profile,
                 catalog.as_ref(),
@@ -5170,7 +5256,7 @@ pub(crate) async fn resolve_contextual_mix_playlist_in(
                 let has_rolling = pending.iter().any(|t| {
                     t.profile.eq_ignore_ascii_case(profile.name()) && t.pack_slug.is_none()
                 });
-                let catalog = if needs_reconcile || has_rolling {
+                let catalog = if needs_reconcile || has_rolling || library_mixes() {
                     linked_mix_catalog(navidrome, ctx).await?
                 } else {
                     None
@@ -5195,6 +5281,7 @@ pub(crate) async fn resolve_contextual_mix_playlist_in(
                 };
                 let mut sonic_snapshot = None;
                 let tracks = (*cached_rolling_mix_tracks(
+                    &settings,
                     &ctx.user_id,
                     profile,
                     catalog.as_ref(),
@@ -7510,6 +7597,29 @@ mod tests {
         );
         assert_eq!(balanced_pl.tracks.len(), 1);
         assert_eq!(balanced_pl.tracks[0].song_id, "nd-roll-1");
+    }
+
+    #[test]
+    fn library_mixes_only_reference_existing_playable_songs() {
+        let mut songs = Vec::new();
+        for (i, plays) in [40, 0, 6, 2, 1].into_iter().enumerate() {
+            let item = serde_json::from_value(serde_json::json!({
+                "id":format!("s{i}"), "artist":format!("a{i}"), "title":"Test",
+                "playCount":plays, "duration":120, "userRating":if i==3 {1} else {0}
+            }))
+            .unwrap();
+            songs.push(CatalogSong::from_subsonic(item));
+        }
+        let deleted = HashSet::from(["s4".to_string()]);
+        let now = Utc::now();
+        let make = |p| library_profile_tracks("u", p, &songs, &deleted, 3, now);
+        let tracks = make(DiscoveryProfile::Conservative);
+        assert_eq!(tracks.len(), 3);
+        assert_eq!(tracks[0].song_id, "s0");
+        assert_eq!(make(DiscoveryProfile::Adventurous)[0].song_id, "s1");
+        assert!(tracks
+            .iter()
+            .all(|t| t.owned && t.discovery_track_id.is_none()));
     }
 
     #[tokio::test]

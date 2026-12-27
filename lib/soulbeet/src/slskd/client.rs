@@ -27,7 +27,7 @@ use shared::{
 use std::{
     collections::{HashMap, VecDeque},
     sync::{
-        atomic::{AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicUsize, Ordering},
         Arc, Mutex as StdMutex,
     },
     time::Duration as StdDuration,
@@ -236,7 +236,8 @@ impl SearchPermit<'_> {
     /// Records that slskd accepted the search POST at the current instant.
     pub(crate) fn record_accepted(&self) {
         let mut state = self.pacer.state.lock().unwrap_or_else(|e| e.into_inner());
-        self.pacer.record_accepted_at(&mut state, TokioInstant::now());
+        self.pacer
+            .record_accepted_at(&mut state, TokioInstant::now());
     }
 }
 
@@ -414,6 +415,7 @@ pub struct SoulseekClient {
     circuit_breaker: Arc<CircuitBreaker>,
     /// slskd's download retry limit, read on the first listing.
     retry_limit: tokio::sync::OnceCell<u32>,
+    legacy_api: AtomicBool,
 }
 
 #[derive(Default)]
@@ -508,6 +510,7 @@ impl SoulseekClientBuilder {
             search_inactivity_ms,
             circuit_breaker: Arc::new(CircuitBreaker::default()),
             retry_limit: tokio::sync::OnceCell::new(),
+            legacy_api: AtomicBool::new(false),
         })
     }
 }
@@ -558,7 +561,29 @@ fn is_missing_batches_route(body: &str) -> bool {
         || lower.contains("route not found")
 }
 
+fn old_api(version: &str) -> Option<bool> {
+    let mut parts = version.trim_start_matches('v').split('.');
+    let major = parts.next()?.parse::<u32>().ok()?;
+    let minor = parts.next()?.parse::<u32>().ok()?;
+    Some(major == 0 && minor < 26)
+}
+
+fn legacy_queue_error(body: &str) -> bool {
+    body.contains("IEnumerable`1[slskd.Transfers.API.QueueDownloadRequest]")
+        && body.contains("Path: $ |")
+}
+
 impl SoulseekClient {
+    fn require_batches(&self) -> Result<()> {
+        if self.legacy_api.load(Ordering::Relaxed) {
+            return Err(SoulseekError::SlskdTooOld {
+                status: None,
+                body: "Legacy slskd API".into(),
+            });
+        }
+        Ok(())
+    }
+
     async fn send_raw_once<B: Serialize>(
         &self,
         method: Method,
@@ -752,9 +777,7 @@ impl SoulseekClient {
                 break;
             }
             let past_deadline = now - ctx.start_time > ctx.timeout + CANCEL_GRACE;
-            let stale_stopped = ctx
-                .stopped_at
-                .is_some_and(|at| now - at > CANCEL_GRACE);
+            let stale_stopped = ctx.stopped_at.is_some_and(|at| now - at > CANCEL_GRACE);
             if past_deadline || stale_stopped {
                 to_remove.push(id.clone());
                 slskd_ids.push(ctx.slskd_id.clone());
@@ -797,6 +820,7 @@ impl SoulseekClient {
     /// again under the same id with the texts `wildcard::retry_texts` gives
     /// for the caller's text, or for the artist and title.
     pub async fn start_search(&self, spec: SearchSpec, timeout: Duration) -> Result<String> {
+        self.require_batches()?;
         let expired = self.take_expired_searches().await;
 
         let SearchSpec {
@@ -1161,11 +1185,9 @@ impl SoulseekClient {
             rejection_counts,
             top_rejected,
         } = match context.direct_scope {
-            Some(scope) => processing::process_direct_search_responses(
-                &responses,
-                &context.query_text,
-                scope,
-            ),
+            Some(scope) => {
+                processing::process_direct_search_responses(&responses, &context.query_text, scope)
+            }
             None => processing::process_search_responses(
                 &responses,
                 &context.artist,
@@ -1422,6 +1444,7 @@ impl SoulseekClient {
     async fn send_download_batch(&self, batch: &PendingBatch) -> Result<Vec<DownloadResponse>> {
         const MAX_429_RETRIES: u32 = 3;
         const MAX_RETRY_AFTER_SECS: u64 = 60;
+        self.require_batches()?;
 
         info!(
             "Sending batch {} ({}) to '{}': {} files",
@@ -1513,10 +1536,17 @@ impl SoulseekClient {
                 });
             }
 
-            // The batches route only exists since slskd 0.26. Only treat empty or
-            // route-not-found 404 responses as an older slskd missing the endpoint.
-            if status_code == 404 && is_missing_batches_route(&resp_text) {
-                return Err(SoulseekError::SlskdTooOld { body: resp_text });
+            // 0.25 interprets the literal "batches" as a peer name and expects an array.
+            if (status_code == 404 && is_missing_batches_route(&resp_text))
+                || (status_code == 400 && legacy_queue_error(&resp_text))
+            {
+                if status_code == 400 {
+                    self.legacy_api.store(true, Ordering::Relaxed);
+                }
+                return Err(SoulseekError::SlskdTooOld {
+                    status: Some(status_code),
+                    body: resp_text,
+                });
             }
 
             return Err(SoulseekError::Api {
@@ -1793,7 +1823,14 @@ impl SoulseekClient {
             .make_request::<serde_json::Value, ()>(Method::GET, "application", None)
             .await
         {
-            Ok(state) => server_state_failure(&state["server"]).map_or(Ok(()), Err),
+            Ok(state) => {
+                if let Some(old) = state["version"]["current"].as_str().and_then(old_api) {
+                    self.legacy_api.store(old, Ordering::Relaxed);
+                }
+                self.require_batches()
+                    .map_err(|e| e.failure(Stage::SourceSearch, e.to_string()))?;
+                server_state_failure(&state["server"]).map_or(Ok(()), Err)
+            }
             Err(e) => {
                 warn!("Failed to check slskd application state: {}", e);
                 // If we can reach the session endpoint but not the application endpoint,
@@ -3930,7 +3967,8 @@ mod tests {
     /// The wait for the rate limit used up the time a retry text needed.
     #[tokio::test]
     async fn a_retry_text_the_rate_limit_held_past_its_time_is_not_sent() {
-        let deadline = Duration::milliseconds(i64::from(DEFAULT_SEARCH_INACTIVITY_SECS * 1_000) + 1_000);
+        let deadline =
+            Duration::milliseconds(i64::from(DEFAULT_SEARCH_INACTIVITY_SECS * 1_000) + 1_000);
         let (client, seen) =
             searching_limited(vec![status(true, 0), empty(), no_content()], deadline, 1, 2).await;
         let poll = client.poll_search(SEARCH_ID.into()).await.unwrap();
@@ -4180,7 +4218,10 @@ mod tests {
         assert_eq!(
             posts,
             vec![
-                ("The Beatles Abbey Road (Deluxe Edition)".to_string(), 15_000),
+                (
+                    "The Beatles Abbey Road (Deluxe Edition)".to_string(),
+                    15_000
+                ),
                 ("The Beatles Abbey Road".to_string(), 15_000),
                 ("The Beatles Abbey Road".to_string(), 30_000),
             ]
@@ -5059,6 +5100,45 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn legacy_api_is_identified_without_replaying_bad_requests() {
+        assert_eq!(old_api("0.25.1.0"), Some(true));
+        assert_eq!(old_api("0.26.2.0"), Some(false));
+        assert_eq!(old_api("v1.0.0"), Some(false));
+        assert_eq!(old_api("development"), None);
+        let old = r#"{"version":{"current":"0.25.1.0"}}"#;
+        assert_eq!(
+            checked(vec![ok(""), ok(old)]).await.unwrap_err().code,
+            FailureCode::SlskdTooOld
+        );
+        let file = DownloadRequestFile {
+            filename: "test.txt".into(),
+            size: 1,
+        };
+        let batch = plan_batches(vec![("peer".into(), file)], "A", 50, REQUEST);
+        let (url,seen) = serve(vec![
+            Reply {status:400,body:"bad input".into()},
+            Reply {status:400,body:"System.Collections.Generic.IEnumerable`1[slskd.Transfers.API.QueueDownloadRequest]. Path: $ | LineNumber: 0".into()},
+        ]);
+        let c = client_at(&url);
+        assert!(matches!(
+            c.send_download_batch(&batch[0]).await,
+            Err(SoulseekError::Api { status: 400, .. })
+        ));
+        let failure = c
+            .send_download_batch(&batch[0])
+            .await
+            .unwrap_err()
+            .failure(Stage::Enqueue, "old");
+        assert_eq!(failure.code, FailureCode::SlskdTooOld);
+        assert_eq!(failure.cause.unwrap().status, Some(400));
+        assert!(matches!(
+            c.send_download_batch(&batch[0]).await,
+            Err(SoulseekError::SlskdTooOld { .. })
+        ));
+        assert_eq!(seen.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
     async fn batch_offline_is_matched_case_insensitively_before_404_too_old() {
         let file = DownloadRequestFile {
             filename: "music\\A\\01.flac".into(),
@@ -5121,10 +5201,7 @@ mod tests {
                 },
                 vec![("Retry-After", "0".into())],
             ),
-            (
-                ok(&body(&[(r"a\album\1.mp3", "t1")], &[])),
-                vec![],
-            ),
+            (ok(&body(&[(r"a\album\1.mp3", "t1")], &[])), vec![]),
         ]);
         let client = client_at(&url);
         let res = client.send_download_batch(&batches[0]).await.unwrap();
@@ -5358,7 +5435,11 @@ mod tests {
             .await
             .unwrap();
         let poll = client.poll_search(search_id).await.unwrap();
-        assert_eq!(poll.albums.len(), 1, "stripped fallback returned usable album");
+        assert_eq!(
+            poll.albums.len(),
+            1,
+            "stripped fallback returned usable album"
+        );
         assert_eq!(poll.stats.retried_texts, vec!["The Beatles Abbey Road"]);
 
         let posts: Vec<String> = seen
@@ -5577,7 +5658,10 @@ mod tests {
         )]);
         let client = client_at(&url);
         let err = client.get_download("peer", "id").await.unwrap_err();
-        assert!(matches!(err, SoulseekError::Api { status: 302, .. }), "{err:?}");
+        assert!(
+            matches!(err, SoulseekError::Api { status: 302, .. }),
+            "{err:?}"
+        );
         assert_eq!(seen.lock().unwrap().len(), 1);
     }
 }
