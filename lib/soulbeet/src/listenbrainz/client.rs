@@ -1,5 +1,4 @@
 use std::collections::HashMap;
-use std::time::Duration;
 
 use percent_encoding::{utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use reqwest::redirect::Policy;
@@ -256,7 +255,7 @@ impl ListenBrainzClient {
         let http = reqwest::Client::builder()
             .user_agent(USER_AGENT)
             .timeout(self.pace.timeout)
-            .connect_timeout(Duration::from_secs(5))
+            .connect_timeout(crate::polite::LISTENBRAINZ_CONNECT_TIMEOUT)
             .redirect(redirect)
             .build()
             .map_err(|e| RemoteError::Unavailable {

@@ -263,6 +263,15 @@ pub struct PoliteClient {
     failed: std::sync::Mutex<Streak>,
 }
 
+pub(crate) const LISTENBRAINZ_CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
+
+fn connect_timeout(service: &str) -> Duration {
+    match service {
+        "ListenBrainz" | "ListenBrainz Labs" => LISTENBRAINZ_CONNECT_TIMEOUT,
+        _ => Duration::from_secs(5),
+    }
+}
+
 impl PoliteClient {
     pub fn new(
         base_url: &str,
@@ -293,7 +302,7 @@ impl PoliteClient {
         let http = Client::builder()
             .user_agent(USER_AGENT)
             .timeout(pace.timeout)
-            .connect_timeout(Duration::from_secs(5))
+            .connect_timeout(connect_timeout(service))
             .redirect(redirects)
             .build()
             .map_err(|e| unavailable(e.without_url().to_string()))?;
@@ -537,6 +546,15 @@ mod tests {
     use super::*;
     use crate::test_http::{serve, serve_with_headers, Reply};
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn longer_connection_window_is_specific_to_listenbrainz() {
+        for service in ["ListenBrainz", "ListenBrainz Labs"] {
+            assert_eq!(connect_timeout(service), Duration::from_secs(20));
+        }
+        assert_eq!(connect_timeout("Deezer"), Duration::from_secs(5));
+        assert_eq!(connect_timeout("archive.org"), Duration::from_secs(5));
+    }
 
     fn ok(body: &str) -> Reply {
         Reply {
