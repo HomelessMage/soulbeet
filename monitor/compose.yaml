@@ -1,0 +1,32 @@
+services:
+  soulbeet-feed:
+    image: local/soulbeet:prod-providers-2
+    pull_policy: never
+    restart: unless-stopped
+    user: "1000:138"
+    entrypoint: ["/usr/bin/python3","-B","/watch/feed.py"]
+    healthcheck:
+      disable: true
+    env_file: ./soulbeet/watch.env
+    volumes:
+      - ./soulbeet/monitor:/watch:ro
+      - ./soulbeet/watch-data:/state:ro
+  soulbeet-gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "9766:9766"
+    volumes:
+      - ./soulbeet/monitor/Caddyfile:/etc/caddy/Caddyfile:ro
+  soulbeet-watch:
+    image: local/soulbeet:prod-providers-2
+    pull_policy: never
+    restart: unless-stopped
+    user: "1000:138"
+    entrypoint: ["/usr/bin/python3","-B","/watch/watch.py"]
+    healthcheck:
+      disable: true
+    volumes:
+      - ./soulbeet/monitor:/watch:ro
+      - ./soulbeet/watch-data:/state
+      - ./soulbeet/discogs.yaml:/config/discogs.yaml:ro

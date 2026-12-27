@@ -8,7 +8,7 @@ Soulbeet can read your songs again when Navidrome hides the library folder from 
 
 - **Album matching**: Soulbeet prefers Discogs when two strong album matches agree. It tries alternate title spellings and retries temporary MusicBrainz 503 errors. You can review suggestions when another catalog is offline. Full and Discogs builds also search Bandcamp. Server owners can enable automatic matching for incomplete albums with matching tracks.
 - **Imports**: Use Check library again to find a song Navidrome has already indexed.
-- **Discovery**: Soulbeet can check which songs you own and read your listening history for seasonal mixes.
+- **Discovery**: The optional release monitor checks followed artists on Discogs and MusicBrainz. Soulbeet can check which songs you own and read your listening history for seasonal mixes.
 - **File safety**: If Soulbeet can’t verify a song’s location, it leaves the file in place.
 - **Android**: Turn on Follow other devices in Settings > Advanced to automatically control the device playing music without losing your place in a paused queue.
 

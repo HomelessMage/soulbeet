@@ -194,3 +194,7 @@ Soulbeet searches hubs through AirDC++ Web Client. AirDC++ checks each file agai
 If you [run your own AirDC++](direct-connect.md#setting-up-airdc), enter its address, web user and password under **Settings > Connections > Direct Connect**. Choose **Save Direct Connect**, then **Check AirDC++**. Use HTTPS between hosts. The password is stored encrypted under `SECRET_KEY`. Saving with the password field empty keeps it. AirDC++ must save into the same folder as `DOWNLOAD_PATH`.
 
 How a download source plugs in is in [download-backends.md](download-backends.md).
+
+### [Optional artist release monitor](../monitor/README.md)
+
+Import monitored artists from Lidarr and check the release feed at `/releases/`.
